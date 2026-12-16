@@ -150,10 +150,13 @@ class _ConversationViewState extends State<ConversationView> {
             content: Text('Aguardando os outros aceitarem o tempo de visualização: $label.'),
             leading: const Icon(Icons.hourglass_empty),
             actions: [
-              TextButton(
-                onPressed: () => vm.messaging.answerVisibilityProposal(_id, accept: false),
-                child: const Text('Cancelar'),
-              ),
+              if (p.proposer == vm.myUid)
+                TextButton(
+                  onPressed: () => vm.messaging.withdrawVisibilityProposal(_id),
+                  child: const Text('Cancelar proposta'),
+                )
+              else
+                const SizedBox.shrink(),
             ],
           ),
         );
@@ -224,11 +227,11 @@ class _ConversationViewState extends State<ConversationView> {
           return HiddenMessageBubble(
             senderName: name,
             label: waiting
-                ? 'Mensagem oculta. Pedido enviado: aguardando ${vm.nameOf(now.senderUid)} aprovar'
+                ? 'Mensagem oculta. Pedido enviado: aguardando ${vm.nameOf(now.senderUid)} aprovar. Toque para cancelar'
                 : now.reveal == 'den'
                 ? 'Mensagem oculta. ${vm.nameOf(now.senderUid)} não permitiu. Toque para pedir de novo'
                 : 'Mensagem oculta. Toque para pedir a ${vm.nameOf(now.senderUid)} que mostre de novo',
-            onTap: waiting ? null : () => vm.messaging.requestReveal(_id, m.id),
+            onTap: () => waiting ? vm.messaging.cancelRevealRequest(_id, m.id) : vm.messaging.requestReveal(_id, m.id),
           );
         }
         return MessageBubbleWidget(
