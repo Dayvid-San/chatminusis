@@ -759,6 +759,9 @@ class MessagingService {
         if (mine && !c.revealRequests.any((r) => r.messageId == mid && r.requester == sender)) {
           c.revealRequests.add(RevealRequest(messageId: mid, requester: sender));
         }
+      case 'rc': // the requester gave up asking
+        final mid = p['m'];
+        c.revealRequests.removeWhere((r) => r.messageId == mid && r.requester == sender);
       case 'rs': // the sender answered my request
         final mid = p['m'];
         final i = c.messages.indexWhere((m) => m.id == mid);
@@ -1162,6 +1165,19 @@ class MessagingService {
     );
   }
 
+  /// The proposer takes the proposal back; the window stays as it is.
+  Future<void> withdrawVisibilityProposal(String id) async {
+    final p = _conversations.all[id]?.proposal;
+    if (p == null || p.proposer != uid) return;
+    await _sendPayload(
+      id,
+      {'t': 'vn', 'pid': p.id},
+      onPublished: (c) {
+        if (c.proposal?.id == p.id) c.proposal = null;
+      },
+    );
+  }
+
   /// A member's answer to the pending proposal. Refusing keeps the window as it is.
   Future<void> answerVisibilityProposal(String id, {required bool accept}) async {
     final p = _conversations.all[id]?.proposal;
@@ -1212,6 +1228,22 @@ class MessagingService {
       onPublished: (c) {
         final i = c.messages.indexWhere((x) => x.id == messageId);
         if (i >= 0) c.messages[i] = c.messages[i].copyWith(reveal: 'req');
+      },
+    );
+  }
+
+  /// Gives up a request that is still waiting: the message stays hidden and the
+  /// sender's pending request goes away.
+  Future<void> cancelRevealRequest(String conversationId, String messageId) async {
+    final c = _conversations.all[conversationId];
+    final i = c?.messages.indexWhere((m) => m.id == messageId) ?? -1;
+    if (c == null || c.removed || i < 0 || c.messages[i].reveal != 'req') return;
+    await _sendPayload(
+      conversationId,
+      {'t': 'rc', 'm': messageId},
+      onPublished: (c) {
+        final j = c.messages.indexWhere((m) => m.id == messageId);
+        if (j >= 0) c.messages[j] = c.messages[j].copyWith(clearReveal: true);
       },
     );
   }
