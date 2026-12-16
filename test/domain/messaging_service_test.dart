@@ -356,6 +356,40 @@ void main() {
       expect(texts(alice, id), ['segredo'], reason: 'own messages never hide');
     });
 
+    test('the proposer can take a proposal back, others can not', () async {
+      final (alice, bob, id) = await pair();
+      await alice.proposeVisibilityWindow(id, const Duration(minutes: 1));
+      await eventually(() => bob.conversation(id)?.visibilityProposal != null);
+      await bob.withdrawVisibilityProposal(id); // not the proposer: nothing happens
+      expect(bob.conversation(id)!.visibilityProposal, isNotNull);
+      await alice.withdrawVisibilityProposal(id);
+      await eventually(() => bob.conversation(id)?.visibilityProposal == null);
+      expect(alice.conversation(id)!.visibilityProposal, isNull);
+      expect(bob.conversation(id)!.visibilityWindow, const Duration(days: 7));
+    });
+
+    test('the receiver can cancel a request that is still waiting', () async {
+      final (alice, bob, id) = await pair();
+      await alice.proposeVisibilityWindow(id, const Duration(minutes: 1));
+      await eventually(() => bob.conversation(id)?.visibilityProposal != null);
+      await bob.answerVisibilityProposal(id, accept: true);
+      await eventually(() => bob.conversation(id)?.visibilityWindow == const Duration(minutes: 1));
+      await alice.send(id, 'esquece');
+      await eventually(() => texts(bob, id).contains('esquece'));
+      await bob.markViewed(id);
+      now = now.add(const Duration(minutes: 2));
+      final mid = bob.messages(id).last.id;
+      await bob.requestReveal(id, mid);
+      await eventually(() => alice.conversation(id)!.revealRequests.isNotEmpty);
+
+      await bob.cancelRevealRequest(id, mid);
+      await eventually(() => alice.conversation(id)!.revealRequests.isEmpty, reason: 'the sender no longer sees it');
+      expect(bob.messages(id).last.reveal, isNull);
+      expect(bob.messages(id).last.hidden, isTrue, reason: 'still hidden');
+      await bob.requestReveal(id, mid); // and can ask again later
+      await eventually(() => alice.conversation(id)!.revealRequests.isNotEmpty);
+    });
+
     test('a refusal keeps it hidden, and the receiver can ask again', () async {
       final (alice, bob, id) = await pair();
       await agree(alice, bob, id, const Duration(minutes: 1));

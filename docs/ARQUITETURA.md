@@ -104,7 +104,7 @@ máquina, não só mover código. Os testes de ponta a ponta (40, com a bibliote
 3. Se permitir, a mensagem volta **só para quem pediu**, pelo tempo da janela da conversa, e depois oculta de novo. Se negar,
    continua oculta e a pessoa pode pedir outra vez.
 4. Só o **autor** da mensagem aprova: a resposta é conferida pela assinatura MLS, então outro membro não consegue se aprovar.
-5. Precisa do autor online em algum momento: se ele sair da conversa ou não abrir o app, o pedido fica esperando.
+5. Precisa do autor online em algum momento: se ele sair da conversa ou não abrir o app, o pedido fica esperando. Quem pediu pode **cancelar** o pedido tocando na mensagem; e quem propôs um tempo pode **retirar** a proposta.
 
 - Ligar/desligar: "sempre visíveis" é uma opção que os membros podem combinar; aí nada fica oculto e não há pedidos.
 - Limite honesto: ocultar é **proteção de tela**, não destruição. O texto continua no cofre cifrado, e a outra pessoa pode

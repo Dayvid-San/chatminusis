@@ -48,5 +48,10 @@ yanked = "deny"
 # Unmaintained crates deep in flutter_rust_bridge are reported only for our direct deps.
 unmaintained = "workspace"
 ignore = [
+  # curve25519-dalek (4.1.3 and 5.0.0, no patched release yet): only the AVX-512 backend is wrong. It needs a nightly
+  # compiler or an explicit avx512 build flag, and a CPU with AVX-512. The app ships for ARM phones (no AVX-512) and
+  # builds with stable and default flags. Accepted by the Owner on 2026-12-16. Remove this entry once a patched
+  # release exists.
+  { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend only; not built for ARM phones, stable toolchain, default flags" },
   { id = "RUSTSEC-2026-0387", reason = "affected curves never used: single X25519/Ed25519 ciphersuite enforced in chat_crypto" },
 ]
